@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563EB" />
+  <title>Derooj Blox — 3D Gaming Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: 'Inter', sans-serif;
+      background-color: #F3F4F6;
+      color: #111827;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .game-touch-zone {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #joystick-base {
+      width: 124px; height: 124px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+      position: relative;
+      touch-action: none;
+      backdrop-filter: blur(4px);
+    }
+    #joystick-knob {
+      width: 52px; height: 52px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 2px solid #2563EB;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    #jump-btn {
+      width: 92px; height: 92px;
+      border-radius: 9999px;
+      background: rgba(22, 163, 74, 0.92);
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 22px rgba(22, 163, 74, 0.35);
+      touch-action: none;
+    }
+    #jump-btn:active { transform: scale(0.92); }
+  </style>
+</head>
+<body class="flex flex-col h-full w-full select-none bg-[#F3F4F6] text-[#111827]">
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-gradient-to-br from-[#DBEAFE] via-[#F3F4F6] to-[#DCFCE7] overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl p-7 shadow-xl border border-[#E5E7EB] my-auto">
+      <div class="flex flex-col items-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-[#2563EB] flex items-center justify-center shadow-lg shadow-blue-500/25 mb-3">
+          <svg class="w-9 h-9 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <rect x="4" y="4" width="16" height="16" rx="4"/>
+            <path d="M9 12h6M12 9v6"/>
+          </svg>
+        </div>
+        <h1 class="text-3xl font-black tracking-tight text-[#111827]">Derooj Blox</h1>
+        <p class="text-sm text-[#6B7280] mt-1 font-medium">12 Daylight 3D Worlds • Friends • Create</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-[#F3F4F6] rounded-2xl mb-5 border border-[#E5E7EB]">
+        <button id="tab-signup" type="button" onclick="setAuthMode('signup')" class="py-2.5 text-sm font-bold rounded-xl bg-[#2563EB] text-white shadow-sm transition">
+          Sign Up
+        </button>
+        <button id="tab-login" type="button" onclick="setAuthMode('login')" class="py-2.5 text-sm font-bold rounded-xl text-[#4B5563] hover:text-[#111827] transition">
+          Log In
+        </button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div id="dob-field">
+          <label class="block text-xs font-bold text-[#374151] mb-1.5">Date of Birth</label>
+          <input id="auth-dob" type="date" required value="2010-01-01"
+            class="w-full px-4 py-2.5 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#374151] mb-1.5">Unique Username</label>
+          <input id="auth-username" type="text" required minlength="3" maxlength="18" pattern="[A-Za-z0-9_]+" placeholder="e.g. AlexBuilder_99"
+            class="w-full px-4 py-2.5 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#374151] mb-1.5">Password</label>
+          <input id="auth-password" type="password" required minlength="6" oninput="updatePasswordStrength(this.value)" placeholder="Min. 6 characters"
+            class="w-full px-4 py-2.5 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100" />
+          <div id="pwd-strength-wrap" class="mt-2 flex items-center gap-2">
+            <div class="flex-1 h-1.5 rounded-full bg-[#E5E7EB] overflow-hidden">
+              <div id="pwd-strength-bar" class="h-full w-0 bg-rose-500 transition-all duration-300"></div>
+            </div>
+            <span id="pwd-strength-text" class="text-[11px] font-bold text-[#6B7280]">Weak</span>
+          </div>
+        </div>
+
+        <p id="auth-error" class="text-xs text-rose-700 font-semibold hidden bg-rose-50 border border-rose-200 rounded-xl p-3"></p>
+
+        <button id="auth-submit-btn" type="submit"
+          class="w-full py-3 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 active:scale-[0.98] transition">
+          Create Account
+        </button>
+
+        <button type="button" onclick="quickGuestLogin()"
+          class="w-full py-2.5 rounded-xl bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#111827] font-bold text-xs border border-[#D1D5DB] transition">
+          Quick Play as Guest
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs text-[#6B7280]">
+        <span id="auth-status-text">Local Save Ready</span>
+        <span class="text-[#2563EB] font-semibold">SHA-256 Secured</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden flex-col h-full w-full">
+
+    <!-- TOP BAR -->
+    <header class="h-16 px-4 flex items-center justify-between bg-white border-b border-[#E5E7EB] shrink-0 z-30">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#2563EB] flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="4" y="4" width="16" height="16" rx="4"/>
+            <path d="M9 12h6M12 9v6"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-black text-sm tracking-tight leading-none text-[#111827] truncate">Derooj Blox</div>
+          <div id="header-username" class="text-[11px] text-[#2563EB] font-semibold mt-1 truncate">@Player</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- D-Bux Pill + 60s Progress Ring -->
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE]">
+          <div class="relative w-5 h-5 flex items-center justify-center" title="+10,000 D-Bux every 1 minute">
+            <svg class="w-5 h-5 -rotate-90" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="#DBEAFE" stroke-width="3"/>
+              <circle id="dbux-ring" cx="12" cy="12" r="9" fill="none" stroke="#2563EB" stroke-width="3" stroke-dasharray="56.5" stroke-dashoffset="56.5" stroke-linecap="round"/>
+            </svg>
+            <span class="absolute text-[8px] font-black text-[#2563EB]">D</span>
+          </div>
+          <span id="dbux-display" class="font-extrabold text-xs sm:text-sm text-[#1E3A8A] tabular-nums">10,000</span>
+        </div>
+
+        <!-- Prominent Download Button -->
+        <button onclick="downloadAppHtml()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs shadow-sm active:scale-95 transition" title="Download App HTML">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+          </svg>
+          <span>Download</span>
+        </button>
+
+        <button onclick="handleLogout()" class="p-2 rounded-xl bg-[#F3F4F6] hover:bg-rose-50 text-[#4B5563] hover:text-rose-600 border border-[#E5E7EB]" title="Log Out">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 relative overflow-hidden bg-[#F3F4F6]">
+
+      <!-- TAB 1: HOME -->
+      <section id="tab-home" class="h-full overflow-y-auto p-4 sm:p-6 pb-24 space-y-6 no-scrollbar">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-[#2563EB] uppercase tracking-wider">Join by Room Code</div>
+              <p class="text-xs text-[#6B7280] mt-0.5">Play with friends (e.g. DRJ-482)</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <input id="home-room-input" type="text" maxlength="8" placeholder="DRJ-482"
+                class="w-24 sm:w-28 px-3 py-2 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] font-bold uppercase text-xs focus:outline-none focus:border-[#2563EB]" />
+              <button onclick="joinByRoomCode()" class="px-4 py-2 rounded-xl bg-[#16A34A] hover:bg-green-700 text-white font-bold text-xs">
+                Join
+              </button>
+            </div>
+          </div>
+
+          <div class="card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-[#16A34A] uppercase tracking-wider">Playtime Reward</div>
+              <p class="text-xs text-[#4B5563] mt-0.5"><strong class="text-[#111827]">+10,000 D-Bux</strong> every 60 seconds</p>
+            </div>
+            <div class="text-right shrink-0">
+              <span id="dbux-countdown" class="text-lg font-black text-[#2563EB] tabular-nums">60s</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-lg font-black text-[#111827]">Popular 3D Games</h2>
+            <span class="text-xs font-semibold text-[#6B7280]">12 Daylight Worlds</span>
+          </div>
+          <div id="builtin-games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-lg font-black text-[#111827]">Community Creations</h2>
+            <button onclick="switchTab('create')" class="text-xs font-bold text-[#2563EB] hover:underline">+ Build a Game</button>
+          </div>
+          <div id="community-games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SEARCH -->
+      <section id="tab-search" class="hidden h-full overflow-y-auto p-4 sm:p-6 pb-24 space-y-4 no-scrollbar">
+        <div class="max-w-3xl mx-auto space-y-4">
+          <div class="relative">
+            <input id="global-search-input" type="text" oninput="runGlobalSearch()" placeholder="Search games, messy hair, hoodies, or players..."
+              class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white border border-[#D1D5DB] text-[#111827] text-sm shadow-sm focus:outline-none focus:border-[#2563EB]" />
+            <svg class="w-5 h-5 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+            </svg>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="setSearchFilter('all')" id="sf-all" class="px-4 py-1.5 rounded-full text-xs font-bold bg-[#2563EB] text-white">All</button>
+            <button onclick="setSearchFilter('games')" id="sf-games" class="px-4 py-1.5 rounded-full text-xs font-bold bg-white text-[#4B5563] border border-[#E5E7EB]">Games</button>
+            <button onclick="setSearchFilter('shop')" id="sf-shop" class="px-4 py-1.5 rounded-full text-xs font-bold bg-white text-[#4B5563] border border-[#E5E7EB]">Avatar Shop</button>
+            <button onclick="setSearchFilter('players')" id="sf-players" class="px-4 py-1.5 rounded-full text-xs font-bold bg-white text-[#4B5563] border border-[#E5E7EB]">Players</button>
+          </div>
+          <div id="search-results" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CREATE STUDIO -->
+      <section id="tab-create" class="hidden h-full flex flex-col relative overflow-hidden bg-[#E5E7EB]">
+        <div class="p-3 bg-white border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+          <div class="flex items-center gap-1.5">
+            <select id="studio-template" onchange="loadStudioTemplate(this.value)" class="px-2.5 py-1.5 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-xs font-bold text-[#111827]">
+              <option value="obby">Sunny Obby</option>
+              <option value="arena">Brick Arena</option>
+              <option value="blank">Blank Grass</option>
+            </select>
+            <button id="btn-mode-build" onclick="setStudioMode('build')" class="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold">Place</button>
+            <button id="btn-mode-erase" onclick="setStudioMode('erase')" class="px-3 py-1.5 rounded-xl bg-[#F3F4F6] text-[#374151] text-xs font-bold border border-[#E5E7EB]">Erase</button>
+            <button onclick="undoStudioBlock()" class="px-2.5 py-1.5 rounded-xl bg-[#F3F4F6] text-[#374151] text-xs font-bold border border-[#E5E7EB]">Undo</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="testPlayStudioGame()" class="px-3 py-1.5 rounded-xl bg-[#16A34A] text-white text-xs font-bold">Play</button>
+            <button onclick="openPublishModal()" class="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold">Publish</button>
+          </div>
+        </div>
+
+        <div class="flex-1 relative overflow-hidden">
+          <canvas id="studio-canvas" class="w-full h-full block game-touch-zone"></canvas>
+          <div class="absolute top-3 right-3 card rounded-2xl p-2 flex flex-col items-center gap-1 z-10">
+            <span class="text-[10px] font-bold text-[#6B7280]">HEIGHT</span>
+            <button onclick="changeStudioLayer(1)" class="w-8 h-8 rounded-lg bg-[#F3F4F6] font-black text-[#111827]">+</button>
+            <span id="studio-layer-val" class="font-black text-xs text-[#2563EB]">0</span>
+            <button onclick="changeStudioLayer(-1)" class="w-8 h-8 rounded-lg bg-[#F3F4F6] font-black text-[#111827]">−</button>
+          </div>
+          <div class="absolute top-3 left-3 card rounded-xl px-3 py-1.5 text-[11px] font-medium text-[#374151] pointer-events-none">
+            Tap grid to build • Drag to rotate
+          </div>
+        </div>
+
+        <div class="bg-white border-t border-[#E5E7EB] p-3 pb-20 shrink-0 z-20">
+          <div id="studio-parts-bar" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 3D AVATAR & SHOP -->
+      <section id="tab-avatar" class="hidden h-full flex flex-col lg:flex-row overflow-hidden bg-[#F3F4F6]">
+        <div class="relative h-[40%] lg:h-full lg:w-[44%] bg-gradient-to-b from-[#DBEAFE] to-[#EFF6FF] border-b lg:border-b-0 lg:border-r border-[#E5E7EB] shrink-0">
+          <canvas id="avatar-canvas" class="w-full h-full block game-touch-zone"></canvas>
+          <div class="absolute top-3 left-3 px-3 py-1 rounded-full card text-[11px] font-bold text-[#2563EB]">
+            Drag to Spin Character
+          </div>
+        </div>
+        <div class="flex-1 flex flex-col overflow-hidden bg-white">
+          <div id="avatar-categories" class="flex gap-2 p-3 overflow-x-auto no-scrollbar border-b border-[#E5E7EB] shrink-0"></div>
+          <div id="avatar-hair-colors" class="hidden px-3 py-2 border-b border-[#F3F4F6] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
+          <div id="avatar-items-grid" class="flex-1 overflow-y-auto p-4 pb-24 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start no-scrollbar bg-[#F9FAFB]"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CHAT & FRIENDS -->
+      <section id="tab-chat" class="hidden h-full overflow-y-auto p-4 sm:p-6 pb-24 no-scrollbar">
+        <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="card rounded-3xl p-5 flex flex-col h-[410px]">
+            <div class="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
+              <h2 class="text-lg font-black text-[#111827]">Global Chat</h2>
+              <span class="text-xs text-[#16A34A] font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#16A34A]"></span> Live
+              </span>
+            </div>
+            <div id="lobby-chat-messages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs no-scrollbar"></div>
+            <form onsubmit="sendLobbyChat(event)" class="pt-3 border-t border-[#E5E7EB] flex gap-2">
+              <input id="lobby-chat-input" type="text" maxlength="120" placeholder="Say hello to players..."
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] text-xs focus:outline-none focus:border-[#2563EB]" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#2563EB] text-white font-bold text-xs">Send</button>
+            </form>
+          </div>
+
+          <div class="card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-black text-[#111827]">Friends</h2>
+              <button onclick="switchTab('search'); setSearchFilter('players');" class="px-3 py-1.5 rounded-xl bg-[#EFF6FF] text-[#2563EB] text-xs font-bold border border-[#BFDBFE]">+ Add Friend</button>
+            </div>
+            <div id="friend-requests-section" class="hidden space-y-2">
+              <div class="text-xs font-bold text-amber-600 uppercase">Requests</div>
+              <div id="friend-requests-list" class="space-y-2"></div>
+            </div>
+            <div id="friends-list" class="space-y-2.5">
+              <p class="text-xs text-[#6B7280]">No friends added yet. Search players to connect!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 5-TAB BOTTOM NAVIGATION -->
+    <nav class="fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-[#E5E7EB] flex items-center justify-around px-2 z-30">
+      <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 text-[#2563EB] font-bold text-[11px] px-3 py-1">
+        <span class="text-lg leading-none">🏠</span><span>Home</span>
+      </button>
+      <button onclick="switchTab('search')" id="nav-search" class="flex flex-col items-center gap-1 text-[#6B7280] font-bold text-[11px] px-3 py-1">
+        <span class="text-lg leading-none">🔍</span><span>Search</span>
+      </button>
+      <button onclick="switchTab('create')" id="nav-create" class="flex flex-col items-center gap-1 text-[#6B7280] font-bold text-[11px] px-3 py-1">
+        <span class="text-lg leading-none">🧱</span><span>Create</span>
+      </button>
+      <button onclick="switchTab('avatar')" id="nav-avatar" class="flex flex-col items-center gap-1 text-[#6B7280] font-bold text-[11px] px-3 py-1">
+        <span class="text-lg leading-none">🧍</span><span>Avatar</span>
+      </button>
+      <button onclick="switchTab('chat')" id="nav-chat" class="flex flex-col items-center gap-1 text-[#6B7280] font-bold text-[11px] px-3 py-1 relative">
+        <span class="text-lg leading-none">💬</span><span>Chat</span>
+        <span id="social-badge" class="hidden absolute top-0 right-2 w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- FULLSCREEN 3D GAMEPLAY OVERLAY -->
+  <div id="game-overlay" class="hidden fixed inset-0 z-40 bg-[#87CEEB]">
+    <canvas id="game-canvas" class="w-full h-full block game-touch-zone"></canvas>
+
+    <!-- Minimal Top HUD -->
+    <div id="game-hud-top" class="absolute top-3 left-3 right-3 flex items-start justify-between pointer-events-none z-20">
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <button onclick="exit3DGame()" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-rose-50 text-[#111827] hover:text-rose-600 font-bold text-xs shadow-md border border-[#E5E7EB]">
+          ✕ Exit
+        </button>
+        <div id="hud-info-pill" class="bg-white/95 px-3.5 py-2 rounded-xl text-xs font-bold text-[#111827] shadow-md border border-[#E5E7EB] flex items-center gap-2">
+          <span id="hud-game-title">World</span>
+          <span class="text-[#9CA3AF]">•</span>
+          <span id="hud-score-label" class="text-[#2563EB]">0.0s</span>
+        </div>
+        <div id="hud-room-pill" class="bg-white/95 px-3 py-2 rounded-xl text-xs font-bold text-[#374151] shadow-md border border-[#E5E7EB]">
+          Room: <span id="hud-room-code" class="text-[#2563EB]">DRJ-000</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button onclick="copyGameInvite()" class="bg-white/95 px-3 py-2 rounded-xl text-xs font-bold text-[#2563EB] shadow-md border border-[#E5E7EB]">
+          Invite
+        </button>
+        <button onclick="toggleRoomChat()" class="bg-white/95 px-3 py-2 rounded-xl text-xs font-bold text-[#111827] shadow-md border border-[#E5E7EB]">
+          💬
+        </button>
+        <button onclick="toggleMinimalHud()" class="bg-white/95 px-2.5 py-2 rounded-xl text-xs font-bold text-[#4B5563] shadow-md border border-[#E5E7EB]" title="Toggle HUD">
+          👁️
+        </button>
+      </div>
+    </div>
+
+    <!-- Easy Mobile Controls -->
+    <div class="absolute bottom-6 left-6 right-6 flex items-end justify-between pointer-events-none z-20">
+      <div id="joystick-base" class="pointer-events-auto">
+        <div id="joystick-knob"></div>
+      </div>
+      <button id="jump-btn" onpointerdown="triggerJump()" class="pointer-events-auto text-white font-black text-sm flex flex-col items-center justify-center">
+        <span class="text-xl leading-none mb-0.5">▲</span>
+        <span>JUMP</span>
+      </button>
+    </div>
+
+    <!-- Room Chat Drawer -->
+    <div id="room-chat-drawer" class="hidden absolute top-16 right-3 w-72 max-w-[85vw] h-64 bg-white/95 rounded-2xl flex flex-col overflow-hidden z-30 shadow-xl border border-[#E5E7EB]">
+      <div class="px-3 py-2 bg-[#F9FAFB] border-b border-[#E5E7EB] flex items-center justify-between text-xs font-bold text-[#111827]">
+        <span>Room Chat</span>
+        <button onclick="toggleRoomChat()" class="text-[#6B7280] hover:text-[#111827]">✕</button>
+      </div>
+      <div id="room-chat-messages" class="flex-1 overflow-y-auto p-2.5 space-y-1.5 text-xs no-scrollbar"></div>
+      <form onsubmit="sendRoomChat(event)" class="p-2 border-t border-[#E5E7EB] flex gap-1.5">
+        <input id="room-chat-input" type="text" maxlength="100" placeholder="Message room..."
+          class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] text-xs focus:outline-none" />
+        <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white font-bold text-xs">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PUBLISH MODAL -->
+  <div id="publish-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#E5E7EB]">
+      <h3 class="text-xl font-black text-[#111827]">Publish Your Game</h3>
+      <div>
+        <label class="block text-xs font-bold text-[#374151] mb-1">Game Title</label>
+        <input id="publish-title" type="text" maxlength="28" placeholder="e.g. Sunny Parkour Park"
+          class="w-full px-4 py-2.5 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] text-sm focus:outline-none focus:border-[#2563EB]" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-[#374151] mb-1">Genre</label>
+        <select id="publish-genre" class="w-full px-4 py-2.5 rounded-xl bg-[#F9FAFB] border border-[#D1D5DB] text-[#111827] text-sm">
+          <option value="Obby">Obby</option>
+          <option value="Survival">Survival</option>
+          <option value="Arena">Arena</option>
+          <option value="Speedrun">Speedrun</option>
+        </select>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closePublishModal()" class="flex-1 py-2.5 rounded-xl bg-[#F3F4F6] text-[#374151] font-bold text-xs">Cancel</button>
+        <button onclick="confirmPublishGame()" class="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white font-bold text-xs">Publish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOWNLOAD FALLBACK MODAL -->
+  <div id="download-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-6 space-y-4 shadow-2xl border border-[#E5E7EB]">
+      <h3 class="text-lg font-black text-[#111827]">Download Derooj Blox</h3>
+      <p class="text-xs text-[#4B5563] leading-relaxed">
+        We triggered a download for <strong>derooj-blox.html</strong>. If your browser blocked the auto-download inside the preview, tap <strong>Copy Full HTML</strong> below and paste it into any file editor (like Acode or QuickEdit) as <strong>index.html</strong>.
+      </p>
+      <div class="flex gap-2">
+        <button onclick="copyFullHtmlCode()" class="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white font-bold text-xs">Copy Full HTML</button>
+        <button onclick="document.getElementById('download-modal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl bg-[#F3F4F6] text-[#374151] font-bold text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. IN-APP HTML DOWNLOAD ====================
+    function downloadAppHtml() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      try {
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'derooj-blox.html';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+        showToast('Downloading derooj-blox.html!', 'success');
+      } catch (e) {}
+      document.getElementById('download-modal').classList.remove('hidden');
+    }
+
+    function copyFullHtmlCode() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      copyText(fullHtml, 'Full HTML copied to clipboard!');
+    }
+
+    // ==================== 2. PURE-JS SHA-256 & UTILITIES ====================
+    function sha256(ascii) {
+      function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+      var maxWord = Math.pow(2, 32), i, j, result = '';
+      var words = [], bitLen = ascii.length * 8;
+      var hash = [], k = [], pc = 0, isComp = {};
+      for (var c = 2; pc < 64; c++) {
+        if (!isComp[c]) {
+          for (i = 0; i < 313; i += c) isComp[i] = c;
+          hash[pc] = (Math.pow(c, 0.5) * maxWord) | 0;
+          k[pc++] = (Math.pow(c, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii.length % 64 - 56) ascii += '\x00';
+      for (i = 0; i < ascii.length; i++) words[i >> 2] |= ascii.charCodeAt(i) << ((3 - i) % 4) * 8;
+      words[words.length] = ((bitLen / maxWord) | 0);
+      words[words.length] = bitLen;
+      for (j = 0; j < words.length;) {
+        var w = words.slice(j, j += 16), old = hash.slice(0);
+        hash = hash.slice(0, 8);
+        for (i = 0; i < 64; i++) {
+          var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+          var t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+            (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+          var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(t1 + t2) | 0].concat(hash);
+          hash[4] = (hash[4] + t1) | 0;
+        }
+        for (i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+      }
+      for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) result += (((hash[i] >> (j * 8)) & 255) < 16 ? '0' : '') + ((hash[i] >> (j * 8)) & 255).toString(16);
+      return result;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function(m) {
+        return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m];
+      });
+    }
+
+    function showToast(msg, type) {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'bg-rose-600 text-white' : type === 'success' ? 'bg-[#16A34A] text-white' : 'bg-[#111827] text-white';
+      el.className = 'px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg text-center transition-opacity ' + cls;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(function() { el.style.opacity = '0'; setTimeout(function() { el.remove(); }, 300); }, 2500);
+    }
+
+    function copyText(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(successMsg || 'Copied!', 'success'); }
+      catch (e) { showToast('Copy failed', 'error'); }
+      document.body.removeChild(ta);
+    }
+
+    // ==================== 3. STORAGE (LOCALSTORAGE SAFE WRAPPER) ====================
+    const LS_KEY = 'derooj_blox_daylight_v3';
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        auth: {},
+        users: {},
+        games: [],
+        lobbyChat: [{ user: 'DeroojGuide', text: 'Welcome to Derooj Blox! Pick any sunny 3D game or build your own.', ts: Date.now() }],
+        sessionUser: null
+      };
+    }
+    let DB = loadDB();
+    function saveDB() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {}
+    }
+
+    // ==================== 4. 12 GAMES + CUSTOM CANVAS THUMBNAILS ====================
+    const BUILTIN_GAMES = [
+      { id: 'sunny-obby', title: 'Sunny Sky Obby', genre: 'Obby', sky: ['#38BDF8', '#BAE6FD'], accent: '#4CAF50', icon: 'obby' },
+      { id: 'volcano-escape', title: 'Volcano Escape', genre: 'Survival', sky: ['#F97316', '#FDE68A'], accent: '#D9534F', icon: 'volcano' },
+      { id: 'glass-bridge', title: 'Glass Bridge', genre: 'Survival', sky: ['#60A5FA', '#E0F2FE'], accent: '#38BDF8', icon: 'bridge' },
+      { id: 'sprint-track', title: 'Sprint Track', genre: 'Speedrun', sky: ['#34D399', '#A7F3D0'], accent: '#F59E0B', icon: 'track' },
+      { id: 'coin-courtyard', title: 'Coin Courtyard', genre: 'Arena', sky: ['#38BDF8', '#FEF3C7'], accent: '#EAB308', icon: 'coin' },
+      { id: 'moving-barriers', title: 'Moving Barriers', genre: 'Obby', sky: ['#60A5FA', '#DBEAFE'], accent: '#EF4444', icon: 'barrier' },
+      { id: 'cloud-hop', title: 'Cloud Hop', genre: 'Obby', sky: ['#2563EB', '#93C5FD'], accent: '#FFFFFF', icon: 'cloud' },
+      { id: 'brick-tower', title: 'Brick Tower Climb', genre: 'Obby', sky: ['#7DD3FC', '#E0F2FE'], accent: '#B45309', icon: 'tower' },
+      { id: 'falling-blocks', title: 'Falling Blocks', genre: 'Survival', sky: ['#38BDF8', '#CCFBF1'], accent: '#F97316', icon: 'blocks' },
+      { id: 'frost-canyon', title: 'Frost Canyon Slide', genre: 'Speedrun', sky: ['#93C5FD', '#F0F9FF'], accent: '#0EA5E9', icon: 'ice' },
+      { id: 'hedge-maze', title: 'Hedge Maze', genre: 'Arena', sky: ['#4ADE80', '#DCFCE7'], accent: '#15803D', icon: 'maze' },
+      { id: 'dodgeball-arena', title: 'Dodgeball Arena', genre: 'Survival', sky: ['#FBBF24', '#FEF3C7'], accent: '#DC2626', icon: 'ball' }
+    ];
+
+    const THUMB_CACHE = {};
+    function getGameThumbnail(g) {
+      if (THUMB_CACHE[g.id]) return THUMB_CACHE[g.id];
+      const c = document.createElement('canvas'); c.width = 400; c.height = 240;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 240);
+      grad.addColorStop(0, g.sky[0]); grad.addColorStop(1, g.sky[1]);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 400, 240);
+
+      // Sun & soft clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(330, 52, 24, 0, 6.28); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      [[70, 55, 22], [95, 50, 28], [122, 56, 20]].forEach(function(cl) { ctx.beginPath(); ctx.arc(cl[0], cl[1], cl[2], 0, 6.28); ctx.fill(); });
+
+      // Roblox-style stylized 3D blocks per game
+      function drawBlock3D(x, y, w, h, topCol, sideCol) {
+        ctx.fillStyle = sideCol; ctx.fillRect(x, y + 12, w, h);
+        ctx.fillStyle = topCol; ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.lineTo(x + 14, y); ctx.lineTo(x + w + 14, y); ctx.lineTo(x + w, y + 12); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.moveTo(x + w, y + 12); ctx.lineTo(x + w + 14, y); ctx.lineTo(x + w + 14, y + h); ctx.lineTo(x + w, y + h + 12); ctx.closePath(); ctx.fill();
+      }
+
+      if (g.icon === 'obby') {
+        drawBlock3D(45, 165, 75, 28, '#4CAF50', '#388E3C');
+        drawBlock3D(145, 128, 75, 28, '#FACC15', '#CA8A04');
+        drawBlock3D(245, 92, 85, 28, '#EF4444', '#B91C1C');
+      } else if (g.icon === 'volcano') {
+        ctx.fillStyle = '#EA580C'; ctx.fillRect(0, 185, 400, 55);
+        drawBlock3D(70, 130, 60, 45, '#78716C', '#57534E');
+        drawBlock3D(175, 100, 70, 55, '#A8A29E', '#57534E');
+        drawBlock3D(280, 138, 60, 40, '#78716C', '#57534E');
+      } else if (g.icon === 'bridge') {
+        drawBlock3D(60, 140, 70, 14, '#E0F2FE', '#7DD3FC');
+        drawBlock3D(160, 140, 70, 14, '#BAE6FD', '#38BDF8');
+        drawBlock3D(260, 140, 70, 14, '#E0F2FE', '#7DD3FC');
+      } else if (g.icon === 'track') {
+        ctx.fillStyle = '#DC2626'; ctx.fillRect(0, 170, 400, 70);
+        ctx.fillStyle = '#FFFFFF'; for (let i = 0; i < 6; i++) ctx.fillRect(i * 75, 198, 42, 8);
+        drawBlock3D(140, 118, 90, 26, '#F59E0B', '#D97706');
+      } else if (g.icon === 'coin') {
+        ctx.fillStyle = '#E5E7EB'; ctx.fillRect(0, 175, 400, 65);
+        [110, 200, 290].forEach(function(cx, idx) {
+          ctx.fillStyle = '#EAB308'; ctx.beginPath(); ctx.arc(cx, idx === 1 ? 115 : 138, 26, 0, 6.28); ctx.fill();
+          ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 5; ctx.stroke();
+        });
+      } else if (g.icon === 'barrier') {
+        drawBlock3D(60, 165, 270, 30, '#9CA3AF', '#6B7280');
+        drawBlock3D(110, 110, 28, 60, '#EF4444', '#B91C1C');
+        drawBlock3D(240, 110, 28, 60, '#EF4444', '#B91C1C');
+      } else if (g.icon === 'cloud') {
+        [[95,155],[200,120],[305,145]].forEach(function(pt) {
+          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(pt[0]-22, pt[1], 24, 0, 6.28); ctx.arc(pt[0], pt[1]-10, 30, 0, 6.28); ctx.arc(pt[0]+22, pt[1], 24, 0, 6.28); ctx.fill();
+        });
+      } else if (g.icon === 'tower') {
+        drawBlock3D(150, 70, 90, 150, '#D9534F', '#A03532');
+        drawBlock3D(110, 155, 50, 22, '#E6C280', '#C29D59');
+        drawBlock3D(235, 110, 50, 22, '#E6C280', '#C29D59');
+      } else if (g.icon === 'blocks') {
+        drawBlock3D(80, 120, 60, 26, '#F97316', '#C2410C');
+        drawBlock3D(170, 150, 60, 26, '#FACC15', '#A16207');
+        drawBlock3D(255, 112, 60, 26, '#22C55E', '#15803D');
+      } else if (g.icon === 'ice') {
+        ctx.fillStyle = '#7DD3FC'; ctx.fillRect(0, 170, 400, 70);
+        drawBlock3D(65, 125, 120, 28, '#E0F2FE', '#38BDF8');
+        drawBlock3D(220, 145, 110, 24, '#F0F9FF', '#7DD3FC');
+      } else if (g.icon === 'maze') {
+        ctx.fillStyle = '#DCFCE7'; ctx.fillRect(0, 175, 400, 65);
+        drawBlock3D(55, 95, 40, 80, '#16A34A', '#15803D');
+        drawBlock3D(175, 85, 40, 90, '#16A34A', '#15803D');
+        drawBlock3D(295, 100, 40, 75, '#16A34A', '#15803D');
+      } else {
+        ctx.fillStyle = '#E6C280'; ctx.fillRect(0, 170, 400, 70);
+        ctx.fillStyle = '#DC2626'; ctx.beginPath(); ctx.arc(200, 125, 36, 0, 6.28); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.arc(188, 112, 12, 0, 6.28); ctx.fill();
+      }
+
+      // Clean genre badge in corner
+      ctx.fillStyle = 'rgba(17,24,39,0.72)';
+      ctx.beginPath(); ctx.roundRect(14, 14, 88, 28, 14); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 13px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(g.genre, 58, 28);
+
+      const url = c.toDataURL('image/png');
+      THUMB_CACHE[g.id] = url;
+      return url;
+    }
+
+    // ==================== 5. AUTHENTICATION ====================
+    const DEFAULT_AVATAR = { skin: '#f5cfa0', hair: 'fluffy', hairColor: '#3b2416', face: 'smile', outfit: 'blue_hoodie', back: 'none' };
+    let authMode = 'signup', failedLogins = 0, lockedUntil = 0;
+    let userProfile = null, currentRoomCode = genRoomCode(), activeTab = 'home', searchFilter = 'all';
+
+    function genRoomCode() { return 'DRJ-' + Math.floor(100 + Math.random() * 900); }
+
+    function updatePasswordStrength(val) {
+      const bar = document.getElementById('pwd-strength-bar'), txt = document.getElementById('pwd-strength-text');
+      let s = 0;
+      if (val.length >= 6) s++;
+      if (val.length >= 10) s++;
+      if (/[0-9]/.test(val)) s++;
+      if (/[^A-Za-z0-9]/.test(val)) s++;
+      bar.style.width = ['0%','30%','55%','80%','100%'][s];
+      bar.className = 'h-full transition-all ' + ['bg-rose-500','bg-rose-500','bg-amber-400','bg-blue-500','bg-emerald-500'][s];
+      txt.textContent = ['Short','Weak','Fair','Strong','Great'][s];
+    }
+
+    function setAuthMode(m) {
+      authMode = m;
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('dob-field').classList.toggle('hidden', m !== 'signup');
+      document.getElementById('auth-dob').required = (m === 'signup');
+      document.getElementById('pwd-strength-wrap').classList.toggle('hidden', m !== 'signup');
+      document.getElementById('tab-signup').className = m === 'signup' ? 'py-2.5 text-sm font-bold rounded-xl bg-[#2563EB] text-white shadow-sm' : 'py-2.5 text-sm font-bold rounded-xl text-[#4B5563]';
+      document.getElementById('tab-login').className = m === 'login' ? 'py-2.5 text-sm font-bold rounded-xl bg-[#2563EB] text-white shadow-sm' : 'py-2.5 text-sm font-bold rounded-xl text-[#4B5563]';
+      document.getElementById('auth-submit-btn').textContent = m === 'signup' ? 'Create Account' : 'Log In';
+    }
+
+    function makeProfile(username, uLower) {
+      return {
+        username: username, usernameLower: uLower, dbux: 10000,
+        avatar: Object.assign({}, DEFAULT_AVATAR),
+        ownedItems: ['skin_#f5cfa0','hair_fluffy','face_smile','outfit_blue_hoodie','back_none'],
+        friends: [], incomingRequests: []
+      };
+    }
+
+    function quickGuestLogin() {
+      const u = 'Player_' + Math.floor(1000 + Math.random() * 9000);
+      userProfile = makeProfile(u, u.toLowerCase());
+      DB.users[userProfile.usernameLower] = userProfile;
+      DB.sessionUser = userProfile.usernameLower;
+      saveDB(); enterApp();
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const err = document.getElementById('auth-error');
+      err.classList.add('hidden');
+      if (Date.now() < lockedUntil) {
+        err.textContent = 'Too many attempts. Please wait ' + Math.ceil((lockedUntil - Date.now()) / 1000) + 's.';
+        err.classList.remove('hidden'); return;
+      }
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const dob = document.getElementById('auth-dob').value;
+      const uLower = username.toLowerCase();
+      const hash = sha256(uLower + ':derooj_daylight_salt:' + password);
+
+      if (authMode === 'signup') {
+        if (DB.auth[uLower]) {
+          err.textContent = 'Username is already taken. Try another!';
+          err.classList.remove('hidden'); return;
+        }
+        DB.auth[uLower] = { hash: hash, dob: dob };
+        userProfile = makeProfile(username, uLower);
+        DB.users[uLower] = userProfile;
+      } else {
+        if (!DB.auth[uLower] || DB.auth[uLower].hash !== hash) {
+          failedLogins++;
+          if (failedLogins >= 5) { lockedUntil = Date.now() + 30000; failedLogins = 0; err.textContent = 'Locked for 30s after 5 failed attempts.'; }
+          else err.textContent = 'Invalid username or password.';
+          err.classList.remove('hidden'); return;
+        }
+        failedLogins = 0;
+        userProfile = DB.users[uLower] || makeProfile(username, uLower);
+      }
+      DB.sessionUser = uLower;
+      saveDB(); enterApp();
+    }
+
+    function handleLogout() {
+      DB.sessionUser = null; saveDB(); userProfile = null;
+      disposePreviews();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    // ==================== 6. APP SHELL & +10,000 D-BUX / MIN ====================
+    let dbuxSec = 0, dbuxInt = null;
+    function enterApp() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      const s = document.getElementById('app-shell'); s.classList.remove('hidden'); s.classList.add('flex');
+      document.getElementById('header-username').textContent = '@' + userProfile.username;
+      updateDbuxUI(); renderBuiltinGames(); renderCommunityGames(); renderLobbyChat(); renderFriendsUI();
+      if (dbuxInt) clearInterval(dbuxInt);
+      dbuxSec = 0;
+      dbuxInt = setInterval(function() {
+        if (!userProfile) return;
+        dbuxSec++;
+        document.getElementById('dbux-countdown').textContent = (60 - dbuxSec) + 's';
+        document.getElementById('dbux-ring').style.strokeDashoffset = 56.5 * (1 - dbuxSec / 60);
+        if (dbuxSec >= 60) {
+          dbuxSec = 0;
+          userProfile.dbux += 10000;
+          DB.users[userProfile.usernameLower] = userProfile; saveDB();
+          updateDbuxUI(); showToast('+10,000 D-Bux reward earned!', 'success');
+        }
+      }, 1000);
+    }
+
+    function updateDbuxUI() { document.getElementById('dbux-display').textContent = (userProfile ? userProfile.dbux : 0).toLocaleString(); }
+
+    function disposePreviews() {
+      if (avAnimId) { cancelAnimationFrame(avAnimId); avAnimId = null; }
+      if (stAnimId) { cancelAnimationFrame(stAnimId); stAnimId = null; }
+    }
+
+    function switchTab(tab) {
+      disposePreviews(); activeTab = tab;
+      ['home','search','create','avatar','chat'].forEach(function(t) {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const b = document.getElementById('nav-' + t);
+        b.classList.toggle('text-[#2563EB]', t === tab);
+        b.classList.toggle('text-[#6B7280]', t !== tab);
+      });
+      if (tab === 'avatar') initAvatarEditor();
+      if (tab === 'create') initCreateStudio();
+      if (tab === 'search') runGlobalSearch();
+      if (tab === 'chat') renderFriendsUI();
+    }
+
+    function renderBuiltinGames() {
+      document.getElementById('builtin-games-grid').innerHTML = BUILTIN_GAMES.map(function(g) {
+        return '<div class="card rounded-2xl overflow-hidden flex flex-col hover:shadow-md transition">' +
+          '<img src="' + getGameThumbnail(g) + '" alt="' + g.title + '" class="w-full h-36 object-cover bg-[#DBEAFE]" />' +
+          '<div class="p-3.5 flex flex-col gap-2.5 flex-1 justify-between">' +
+            '<div><h3 class="font-extrabold text-sm text-[#111827] truncate">' + g.title + '</h3>' +
+            '<p class="text-[11px] text-[#6B7280] font-medium mt-0.5">' + g.genre + ' • Daylight 3D</p></div>' +
+            '<button onclick="launchBuiltinGame(\'' + g.id + '\')" class="w-full py-2 rounded-xl bg-[#16A34A] hover:bg-green-700 text-white font-bold text-xs active:scale-[0.98] transition">Play</button>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function renderCommunityGames() {
+      const box = document.getElementById('community-games-grid');
+      if (!DB.games.length) {
+        box.innerHTML = '<div class="col-span-full card rounded-2xl p-6 text-center text-xs text-[#6B7280]">No community games yet. Tap <strong>Create</strong> to build your first world!</div>';
+        return;
+      }
+      box.innerHTML = DB.games.map(function(g) {
+        return '<div class="card rounded-2xl p-4 flex flex-col justify-between gap-3">' +
+          '<div><h4 class="font-extrabold text-sm text-[#111827] truncate">' + escapeHtml(g.title) + '</h4>' +
+          '<p class="text-[11px] text-[#6B7280] mt-0.5">by @' + escapeHtml(g.author) + ' • ' + g.genre + '</p></div>' +
+          '<button onclick="playCommunityGame(\'' + g.id + '\')" class="w-full py-2 rounded-xl bg-[#16A34A] text-white font-bold text-xs">Play</button></div>';
+      }).join('');
+    }
+
+    function joinByRoomCode() {
+      const c = document.getElementById('home-room-input').value.trim().toUpperCase();
+      if (!c) return showToast('Enter a room code first', 'error');
+      currentRoomCode = c; launchBuiltinGame('sunny-obby', c);
+    }
+
+    // ==================== 7. CHAT, FRIENDS & SEARCH ====================
+    function renderLobbyChat() {
+      const b = document.getElementById('lobby-chat-messages');
+      b.innerHTML = DB.lobbyChat.slice(-40).map(function(m) {
+        return '<div class="bg-[#F3F4F6] rounded-xl px-3 py-2"><strong class="text-[#2563EB]">@' + escapeHtml(m.user) + ':</strong> <span class="text-[#111827]">' + escapeHtml(m.text) + '</span></div>';
+      }).join('');
+      b.scrollTop = b.scrollHeight;
+    }
+
+    function sendLobbyChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById('lobby-chat-input');
+      const txt = inp.value.trim(); if (!txt || !userProfile) return;
+      inp.value = '';
+      DB.lobbyChat.push({ user: userProfile.username, text: txt, ts: Date.now() });
+      saveDB(); renderLobbyChat();
+    }
+
+    function renderFriendsUI() {
+      if (!userProfile) return;
+      const list = document.getElementById('friends-list');
+      const f = userProfile.friends || [];
+      list.innerHTML = f.length ? f.map(function(name) {
+        return '<div class="flex items-center justify-between p-3 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB]">' +
+          '<span class="text-xs font-bold text-[#111827]">@' + escapeHtml(name) + '</span>' +
+          '<span class="text-[11px] font-semibold text-[#16A34A]">Friends</span></div>';
+      }).join('') : '<p class="text-xs text-[#6B7280]">No friends added yet. Search players to connect!</p>';
+    }
+
+    function addLocalFriend(nameLower) {
+      if (!userProfile.friends.includes(nameLower)) {
+        userProfile.friends.push(nameLower);
+        DB.users[userProfile.usernameLower] = userProfile; saveDB();
+        showToast('Added @' + nameLower + ' as a friend!', 'success');
+        runGlobalSearch(); renderFriendsUI();
+      }
+    }
+
+    function setSearchFilter(f) {
+      searchFilter = f;
+      ['all','games','shop','players'].forEach(function(k) {
+        document.getElementById('sf-' + k).className = k === f
+          ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-[#2563EB] text-white'
+          : 'px-4 py-1.5 rounded-full text-xs font-bold bg-white text-[#4B5563] border border-[#E5E7EB]';
+      });
+      runGlobalSearch();
+    }
+
+    function runGlobalSearch() {
+      const q = (document.getElementById('global-search-input').value || '').trim().toLowerCase();
+      const out = [];
+      if (searchFilter === 'all' || searchFilter === 'games') {
+        BUILTIN_GAMES.filter(function(g) { return !q || g.title.toLowerCase().includes(q) || g.genre.toLowerCase().includes(q); }).forEach(function(g) {
+          out.push('<div class="card rounded-2xl p-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3"><img src="' + getGameThumbnail(g) + '" class="w-16 h-11 rounded-lg object-cover" /><div><div class="text-xs font-bold text-[#111827]">' + g.title + '</div><div class="text-[11px] text-[#6B7280]">' + g.genre + '</div></div></div><button onclick="launchBuiltinGame(\'' + g.id + '\')" class="px-4 py-1.5 rounded-xl bg-[#16A34A] text-white font-bold text-xs">Play</button></div>');
+        });
+      }
+      if (searchFilter === 'all' || searchFilter === 'shop') {
+        Object.keys(AVATAR_CATALOG).forEach(function(cat) {
+          AVATAR_CATALOG[cat].filter(function(it) { return !q || it.name.toLowerCase().includes(q); }).forEach(function(it) {
+            out.push('<div class="card rounded-2xl p-3 flex items-center justify-between"><div><div class="text-xs font-bold text-[#111827]">' + it.name + '</div><div class="text-[11px] text-[#6B7280] uppercase">' + cat + ' • ' + (it.price === 0 ? 'Free' : it.price.toLocaleString() + ' DB') + '</div></div><button onclick="switchTab(\'avatar\'); selectAvatarCat(\'' + cat + '\');" class="px-3.5 py-1.5 rounded-xl bg-[#EFF6FF] text-[#2563EB] font-bold text-xs">View</button></div>');
+          });
+        });
+      }
+      if (searchFilter === 'all' || searchFilter === 'players') {
+        Object.values(DB.users).filter(function(u) { return userProfile && u.usernameLower !== userProfile.usernameLower && (!q || u.usernameLower.includes(q)); }).forEach(function(u) {
+          const isF = userProfile.friends.includes(u.usernameLower);
+          out.push('<div class="card rounded-2xl p-3 flex items-center justify-between"><span class="text-xs font-bold text-[#111827]">@' + escapeHtml(u.username) + '</span>' + (isF ? '<span class="text-xs font-bold text-[#16A34A]">Friends</span>' : '<button onclick="addLocalFriend(\'' + u.usernameLower + '\')" class="px-3.5 py-1.5 rounded-xl bg-[#2563EB] text-white font-bold text-xs">+ Add</button>') + '</div>');
+        });
+      }
+      document.getElementById('search-results').innerHTML = out.length ? out.join('') : '<p class="text-xs text-[#6B7280] text-center py-8">No results found.</p>';
+    }
+
+    // ==================== 8. NORMAL-COLOR 3D AVATAR & SHOP ====================
+    const AVATAR_CATALOG = {
+      hair: [
+        { id: 'fluffy', name: 'Messy Fluffy', price: 0, emoji: '🦱' },
+        { id: 'spiky', name: 'Spiky Short', price: 5000, emoji: '⚡' },
+        { id: 'curly', name: 'Curly Top', price: 8000, emoji: '🌀' },
+        { id: 'cap_hair', name: 'Side Swept', price: 6000, emoji: '🧢' }
+      ],
+      face: [
+        { id: 'smile', name: 'Friendly Smile', price: 0, emoji: '😊' },
+        { id: 'smirk', name: 'Confident Smirk', price: 4000, emoji: '😏' },
+        { id: 'cool', name: 'Sunglasses', price: 10000, emoji: '😎' },
+        { id: 'wink', name: 'Wink', price: 5000, emoji: '😉' }
+      ],
+      outfit: [
+        { id: 'blue_hoodie', name: 'Blue Hoodie', price: 0, color: '#2563EB' },
+        { id: 'red_jacket', name: 'Red Jacket', price: 6000, color: '#DC2626' },
+        { id: 'green_tee', name: 'Forest Tee', price: 5000, color: '#16A34A' },
+        { id: 'grey_sweater', name: 'Heather Sweater', price: 7000, color: '#64748B' },
+        { id: 'yellow_hoodie', name: 'Mustard Hoodie', price: 8000, color: '#D97706' }
+      ],
+      back: [
+        { id: 'none', name: 'None', price: 0, emoji: '🚫' },
+        { id: 'backpack', name: 'School Backpack', price: 10000, emoji: '🎒' },
+        { id: 'scarf', name: 'Warm Scarf', price: 6000, emoji: '🧣' },
+        { id: 'cape', name: 'Hero Cape', price: 15000, emoji: '🦸' }
+      ],
+      skin: [
+        { id: '#f5cfa0', name: 'Warm Peach', price: 0, color: '#f5cfa0' },
+        { id: '#d2996c', name: 'Caramel', price: 0, color: '#d2996c' },
+        { id: '#8d5524', name: 'Rich Brown', price: 0, color: '#8d5524' },
+        { id: '#ffdbac', name: 'Light Cream', price: 0, color: '#ffdbac' }
+      ]
+    };
+    const HAIR_COLORS = ['#3b2416', '#1f2937', '#b45309', '#d97706', '#991b1b', '#6b7280'];
+
+    function makeFaceTex(type) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1f2937'; ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      if (type === 'cool') {
+        ctx.fillRect(16, 40, 42, 24); ctx.fillRect(70, 40, 42, 24); ctx.fillRect(58, 46, 12, 6);
+        ctx.beginPath(); ctx.moveTo(46, 86); ctx.quadraticCurveTo(64, 96, 82, 84); ctx.stroke();
+      } else if (type === 'smirk') {
+        ctx.beginPath(); ctx.arc(42, 52, 7, 0, 6.28); ctx.fill(); ctx.beginPath(); ctx.arc(86, 52, 7, 0, 6.28); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(44, 84); ctx.quadraticCurveTo(68, 92, 86, 76); ctx.stroke();
+      } else if (type === 'wink') {
+        ctx.beginPath(); ctx.arc(42, 52, 7, 0, 6.28); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(76, 52); ctx.lineTo(96, 52); ctx.stroke();
+        ctx.beginPath(); ctx.arc(64, 78, 16, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(42, 52, 7, 0, 6.28); ctx.fill(); ctx.beginPath(); ctx.arc(86, 52, 7, 0, 6.28); ctx.fill();
+        ctx.beginPath(); ctx.arc(64, 76, 18, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createAvatarMesh(cfg, username) {
+      cfg = cfg || DEFAULT_AVATAR;
+      const g = new THREE.Group();
+      const skinM = new THREE.MeshLambertMaterial({ color: cfg.skin || '#f5cfa0' });
+      const outfitCols = { blue_hoodie: '#2563EB', red_jacket: '#DC2626', green_tee: '#16A34A', grey_sweater: '#64748B', yellow_hoodie: '#D97706' };
+      const shirtM = new THREE.MeshLambertMaterial({ color: outfitCols[cfg.outfit] || '#2563EB' });
+      const pantsM = new THREE.MeshLambertMaterial({ color: '#334155' });
+      const hairM = new THREE.MeshLambertMaterial({ color: cfg.hairColor || '#3b2416' });
+
+      const legGeo = new THREE.BoxGeometry(0.36, 0.88, 0.36);
+      const lLeg = new THREE.Mesh(legGeo, pantsM); lLeg.position.set(-0.22, 0.44, 0);
+      const rLeg = new THREE.Mesh(legGeo, pantsM); rLeg.position.set(0.22, 0.44, 0);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.96, 0.48), shirtM); torso.position.set(0, 1.36, 0);
+      const armGeo = new THREE.BoxGeometry(0.3, 0.84, 0.3);
+      const lArm = new THREE.Mesh(armGeo, shirtM); lArm.position.set(-0.62, 1.36, 0);
+      const rArm = new THREE.Mesh(armGeo, shirtM); rArm.position.set(0.62, 1.36, 0);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.76, 0.76), skinM); head.position.set(0, 2.24, 0);
+      g.add(lLeg, rLeg, torso, lArm, rArm, head);
+
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.64), new THREE.MeshBasicMaterial({ map: makeFaceTex(cfg.face), transparent: true }));
+      face.position.set(0, 0, 0.39); head.add(face);
+
+      // Hair
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.28, 0.82), hairM); cap.position.set(0, 0.32, 0); head.add(cap);
+      if (cfg.hair === 'fluffy' || cfg.hair === 'curly') {
+        for (let i = 0; i < 6; i++) {
+          const t = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2), hairM);
+          t.position.set(-0.28 + (i % 3) * 0.28, 0.44, i < 3 ? 0.22 : -0.18); head.add(t);
+        }
+      } else if (cfg.hair === 'spiky') {
+        for (let i = 0; i < 5; i++) {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 5), hairM);
+          sp.position.set(-0.26 + i * 0.13, 0.54, 0.05); head.add(sp);
+        }
+      }
+
+      if (cfg.back === 'backpack') {
+        const bp = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.64, 0.28), new THREE.MeshLambertMaterial({ color: 0x0f766e }));
+        bp.position.set(0, 1.38, -0.36); g.add(bp);
+      } else if (cfg.back === 'scarf') {
+        const sc = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.18, 0.56), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+        sc.position.set(0, 1.84, 0); g.add(sc);
+      } else if (cfg.back === 'cape') {
+        const cp = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.1, 0.06), new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
+        cp.position.set(0, 1.25, -0.3); cp.rotation.x = 0.1; g.add(cp);
+      }
+
+      if (username) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 54;
+        const ctx = c.getContext('2d'); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(14, 8, 228, 38);
+        ctx.font = 'bold 22px Inter, sans-serif'; ctx.fillStyle = '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(username, 128, 27);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+        sp.scale.set(2.2, 0.48, 1); sp.position.y = 3.15; g.add(sp);
+      }
+
+      g.userData = { lLeg: lLeg, rLeg: rLeg, lArm: lArm, rArm: rArm };
+      return g;
+    }
+
+    let avScene, avCam, avRen, avMesh, avAnimId = null, activeAvCat = 'hair', avDrag = false, avX = 0;
+    function initAvatarEditor() {
+      renderAvatarCats(); renderAvatarItems();
+      const canvas = document.getElementById('avatar-canvas');
+      if (!avRen) {
+        avScene = new THREE.Scene();
+        avCam = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+        avCam.position.set(0, 1.9, 4.9); avCam.lookAt(0, 1.35, 0);
+        avRen = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+        avRen.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        avScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.0));
+        const d = new THREE.DirectionalLight(0xffffff, 0.7); d.position.set(4, 6, 5); avScene.add(d);
+        canvas.addEventListener('pointerdown', function(e) { avDrag = true; avX = e.clientX; });
+        window.addEventListener('pointerup', function() { avDrag = false; });
+        canvas.addEventListener('pointermove', function(e) { if (avDrag && avMesh) { avMesh.rotation.y += (e.clientX - avX) * 0.015; avX = e.clientX; } });
+      }
+      const w = canvas.clientWidth || 300, h = canvas.clientHeight || 240;
+      avRen.setSize(w, h, false); avCam.aspect = w / h; avCam.updateProjectionMatrix();
+      if (avMesh) avScene.remove(avMesh);
+      avMesh = createAvatarMesh(userProfile.avatar); avScene.add(avMesh);
+      function loop() { if (activeTab !== 'avatar') return; avAnimId = requestAnimationFrame(loop); if (avMesh && !avDrag) avMesh.rotation.y += 0.008; avRen.render(avScene, avCam); }
+      loop();
+    }
+
+    function renderAvatarCats() {
+      const cats = [
+        { k: 'hair', l: 'Hair' }, { k: 'face', l: 'Faces' }, { k: 'outfit', l: 'Outfits' },
+        { k: 'back', l: 'Accessories' }, { k: 'skin', l: 'Skin' }
+      ];
+      document.getElementById('avatar-categories').innerHTML = cats.map(function(c) {
+        return '<button onclick="selectAvatarCat(\'' + c.k + '\')" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap ' + (activeAvCat === c.k ? 'bg-[#2563EB] text-white' : 'bg-[#F3F4F6] text-[#374151]') + '">' + c.l + '</button>';
+      }).join('');
+      const hc = document.getElementById('avatar-hair-colors');
+      if (activeAvCat === 'hair') {
+        hc.classList.remove('hidden');
+        hc.innerHTML = '<span class="text-[11px] font-bold text-[#6B7280] mr-1">Color:</span>' + HAIR_COLORS.map(function(c) {
+          return '<button onclick="setHairColor(\'' + c + '\')" class="w-6 h-6 rounded-full border-2 shrink-0 ' + (userProfile.avatar.hairColor === c ? 'border-[#2563EB] scale-110' : 'border-white shadow') + '" style="background:' + c + '"></button>';
+        }).join('');
+      } else hc.classList.add('hidden');
+    }
+    function selectAvatarCat(k) { activeAvCat = k; renderAvatarCats(); renderAvatarItems(); }
+    function setHairColor(c) { userProfile.avatar.hairColor = c; DB.users[userProfile.usernameLower] = userProfile; saveDB(); initAvatarEditor(); }
+
+    function renderAvatarItems() {
+      const items = AVATAR_CATALOG[activeAvCat] || [];
+      document.getElementById('avatar-items-grid').innerHTML = items.map(function(it) {
+        const key = activeAvCat + '_' + it.id;
+        const owned = it.price === 0 || userProfile.ownedItems.includes(key);
+        const eq = userProfile.avatar[activeAvCat] === it.id;
+        return '<button onclick="buyOrEquip(\'' + activeAvCat + '\',\'' + it.id + '\',' + it.price + ')" class="card rounded-2xl p-3 text-left flex flex-col gap-2 transition active:scale-95 ' + (eq ? 'ring-2 ring-[#2563EB]' : '') + '">' +
+          '<div class="w-full h-14 rounded-xl flex items-center justify-center text-2xl" style="background:' + (it.color || '#F3F4F6') + '">' + (it.emoji || '') + '</div>' +
+          '<div><div class="font-bold text-xs text-[#111827] truncate">' + it.name + '</div>' +
+          '<div class="text-[11px] font-bold mt-0.5 ' + (eq ? 'text-[#2563EB]' : owned ? 'text-[#16A34A]' : 'text-amber-600') + '">' + (eq ? 'Equipped' : owned ? 'Equip' : it.price.toLocaleString() + ' DB') + '</div></div></button>';
+      }).join('');
+    }
+
+    function buyOrEquip(cat, id, price) {
+      const key = cat + '_' + id;
+      if (price > 0 && !userProfile.ownedItems.includes(key)) {
+        if (userProfile.dbux < price) return showToast('Need ' + price.toLocaleString() + ' D-Bux', 'error');
+        userProfile.dbux -= price; userProfile.ownedItems.push(key); updateDbuxUI(); showToast('Unlocked & Equipped!', 'success');
+      }
+      userProfile.avatar[cat] = id; DB.users[userProfile.usernameLower] = userProfile; saveDB();
+      if (avMesh && avScene) { avScene.remove(avMesh); avMesh = createAvatarMesh(userProfile.avatar); avScene.add(avMesh); }
+      renderAvatarItems();
+    }
+
+    // ==================== 9. DAYLIGHT 3D CREATE STUDIO ====================
+    let stScene, stCam, stRen, stAnimId = null, stBlocks = [], stMeshes = [];
+    let stMode = 'build', stLayer = 0, stType = 'grass';
+    let stOrbit = { t: 0.7, p: 0.85, d: 22 }, stPtr = { down: false, moved: false, x: 0, y: 0 }, stRay, stPlane;
+    const ST_PARTS = [
+      { id: 'grass', l: 'Grass', col: '#4CAF50' }, { id: 'wood', l: 'Wood', col: '#A0522D' },
+      { id: 'brick', l: 'Brick', col: '#D9534F' }, { id: 'stone', l: 'Stone', col: '#9CA3AF' },
+      { id: 'water', l: 'Water', col: '#38BDF8' }, { id: 'coin', l: 'Coin', col: '#EAB308' },
+      { id: 'spawn', l: 'Spawn', col: '#16A34A' }, { id: 'goal', l: 'Finish', col: '#2563EB' }
+    ];
+
+    function initCreateStudio() {
+      renderStudioBar();
+      const canvas = document.getElementById('studio-canvas');
+      if (!stRen) {
+        stRay = new THREE.Raycaster();
+        stScene = new THREE.Scene(); stScene.background = new THREE.Color(0x87ceeb);
+        stCam = new THREE.PerspectiveCamera(50, 1, 0.1, 150);
+        stRen = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        stRen.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        stScene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.0));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(15, 25, 15); stScene.add(dl);
+        stScene.add(new THREE.GridHelper(20, 20, 0xffffff, 0xdbeafe));
+        stPlane = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ visible: false }));
+        stPlane.rotation.x = -Math.PI / 2; stScene.add(stPlane);
+
+        canvas.addEventListener('pointerdown', function(e) { stPtr = { down: true, moved: false, x: e.clientX, y: e.clientY }; });
+        canvas.addEventListener('pointermove', function(e) {
+          if (!stPtr.down) return;
+          const dx = e.clientX - stPtr.x, dy = e.clientY - stPtr.y;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) stPtr.moved = true;
+          stOrbit.t -= dx * 0.008; stOrbit.p = Math.max(0.25, Math.min(1.4, stOrbit.p - dy * 0.008));
+          stPtr.x = e.clientX; stPtr.y = e.clientY; updateStCam();
+        });
+        canvas.addEventListener('pointerup', function(e) { if (stPtr.down && !stPtr.moved) onStTap(e); stPtr.down = false; });
+        loadStudioTemplate('obby');
+      }
+      const w = canvas.clientWidth || 320, h = canvas.clientHeight || 300;
+      stRen.setSize(w, h, false); stCam.aspect = w / h; stCam.updateProjectionMatrix(); updateStCam();
+      function loop() { if (activeTab !== 'create') return; stAnimId = requestAnimationFrame(loop); stRen.render(stScene, stCam); }
+      loop();
+    }
+
+    function updateStCam() {
+      const r = stOrbit.d;
+      stCam.position.set(r * Math.sin(stOrbit.p) * Math.sin(stOrbit.t), r * Math.cos(stOrbit.p) + stLayer, r * Math.sin(stOrbit.p) * Math.cos(stOrbit.t));
+      stCam.lookAt(0, stLayer, 0);
+    }
+
+    function onStTap(e) {
+      const rect = document.getElementById('studio-canvas').getBoundingClientRect();
+      const m = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      stRay.setFromCamera(m, stCam);
+      if (stMode === 'erase') {
+        const hits = stRay.intersectObjects(stMeshes);
+        if (hits.length) {
+          const b = hits[0].object.userData.b;
+          stBlocks = stBlocks.filter(function(x) { return !(x.x === b.x && x.y === b.y && x.z === b.z); });
+          rebuildStMeshes();
+        }
+        return;
+      }
+      stPlane.position.y = stLayer;
+      const hits = stRay.intersectObject(stPlane);
+      if (hits.length) {
+        const gx = Math.round(hits[0].point.x), gz = Math.round(hits[0].point.z);
+        if (Math.abs(gx) > 9 || Math.abs(gz) > 9) return;
+        stBlocks = stBlocks.filter(function(x) { return !(x.x === gx && x.y === stLayer && x.z === gz); });
+        stBlocks.push({ x: gx, y: stLayer, z: gz, type: stType });
+        rebuildStMeshes();
+      }
+    }
+
+    function rebuildStMeshes() {
+      stMeshes.forEach(function(m) { stScene.remove(m); });
+      stMeshes = stBlocks.map(function(b) {
+        const p = ST_PARTS.find(function(x) { return x.id === b.type; }) || ST_PARTS[0];
+        const geo = b.type === 'coin' ? new THREE.OctahedronGeometry(0.35) : new THREE.BoxGeometry(1, (b.type === 'spawn' || b.type === 'goal') ? 0.35 : 1, 1);
+        const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: p.col }));
+        m.position.set(b.x, b.y + 0.5, b.z); m.userData.b = b; stScene.add(m); return m;
+      });
+    }
+
+    function renderStudioBar() {
+      document.getElementById('studio-parts-bar').innerHTML = ST_PARTS.map(function(p) {
+        return '<button onclick="stType=\'' + p.id + '\'; setStudioMode(\'build\'); renderStudioBar();" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border ' + (stType === p.id ? 'bg-[#2563EB] text-white border-[#2563EB]' : 'bg-[#F9FAFB] text-[#374151] border-[#E5E7EB]') + '">' +
+          '<span class="w-3 h-3 rounded-sm" style="background:' + p.col + '"></span>' + p.l + '</button>';
+      }).join('');
+    }
+    function setStudioMode(m) {
+      stMode = m;
+      document.getElementById('btn-mode-build').className = m === 'build' ? 'px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold' : 'px-3 py-1.5 rounded-xl bg-[#F3F4F6] text-[#374151] text-xs font-bold border border-[#E5E7EB]';
+      document.getElementById('btn-mode-erase').className = m === 'erase' ? 'px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-xl bg-[#F3F4F6] text-[#374151] text-xs font-bold border border-[#E5E7EB]';
+    }
+    function undoStudioBlock() { stBlocks.pop(); rebuildStMeshes(); }
+    function changeStudioLayer(d) { stLayer = Math.max(0, Math.min(10, stLayer + d)); document.getElementById('studio-layer-val').textContent = stLayer; updateStCam(); }
+
+    function loadStudioTemplate(t) {
+      stBlocks = [];
+      if (t === 'obby') {
+        stBlocks.push({ x: 0, y: 0, z: 6, type: 'spawn' });
+        for (let i = 0; i < 6; i++) {
+          stBlocks.push({ x: i % 2 ? 1 : -1, y: i, z: 4 - i * 2, type: i % 2 ? 'wood' : 'grass' });
+          stBlocks.push({ x: i % 2 ? 1 : -1, y: i + 1, z: 4 - i * 2, type: 'coin' });
+        }
+        stBlocks.push({ x: 0, y: 6, z: -8, type: 'goal' });
+      } else if (t === 'arena') {
+        stBlocks.push({ x: 0, y: 0, z: 4, type: 'spawn' });
+        for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) stBlocks.push({ x: x, y: 0, z: z, type: (Math.abs(x) === 2 || Math.abs(z) === 2) ? 'brick' : 'stone' });
+      }
+      rebuildStMeshes();
+    }
+
+    function testPlayStudioGame() { launchCustomGame({ id: 'test', title: 'Studio Test', blocks: stBlocks }); }
+    function openPublishModal() { document.getElementById('publish-modal').classList.remove('hidden'); }
+    function closePublishModal() { document.getElementById('publish-modal').classList.add('hidden'); }
+    function confirmPublishGame() {
+      const title = document.getElementById('publish-title').value.trim() || 'My Sunny World';
+      const genre = document.getElementById('publish-genre').value;
+      DB.games.unshift({ id: 'custom_' + Date.now(), title: title, genre: genre, author: userProfile.username, blocks: stBlocks.slice() });
+      saveDB(); closePublishModal(); renderCommunityGames(); showToast('Published "' + title + '"!', 'success'); switchTab('home');
+    }
+
+    // ==================== 10. EASY DAYLIGHT 3D GAMEPLAY ENGINE ====================
+    let gScene, gCam, gRen, gAnimId = null, gActive = false, gCurrentTitle = '';
+    let gPlayer, gPos, gVel, gSpawn, gYaw = 0, gCamYaw = 0, gCamPitch = 0.36;
+    let gOnGround = true, gCoyote = 0; // Forgiving coyote time!
+    let gJoy = { x: 0, y: 0 }, gKeys = {};
+    let gPlatforms = [], gCoins = [], gHazards = [], gGoal = null, gLavaPlane = null;
+    let gScore = 0, gStartTime = 0, gGravity = 22, gFriction = 1.0, gSpeedMult = 1.0;
+
+    function initEngine() {
+      const canvas = document.getElementById('game-canvas');
+      if (!gRen) {
+        gPos = new THREE.Vector3(); gVel = new THREE.Vector3(); gSpawn = new THREE.Vector3(0, 1.2, 0);
+        gRen = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+        gRen.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+
+        // Optional manual camera swipe on right half of screen
+        let cId = null, lx = 0, ly = 0;
+        canvas.addEventListener('pointerdown', function(e) {
+          if (cId === null && e.clientX > window.innerWidth * 0.4) { cId = e.pointerId; lx = e.clientX; ly = e.clientY; }
+        });
+        canvas.addEventListener('pointermove', function(e) {
+          if (e.pointerId === cId) {
+            gCamYaw -= (e.clientX - lx) * 0.006;
+            gCamPitch = Math.max(0.18, Math.min(0.95, gCamPitch + (e.clientY - ly) * 0.004));
+            lx = e.clientX; ly = e.clientY;
+          }
+        });
+        const endC = function(e) { if (e.pointerId === cId) cId = null; };
+        canvas.addEventListener('pointerup', endC); canvas.addEventListener('pointercancel', endC);
+
+        // Large responsive thumbstick
+        const jb = document.getElementById('joystick-base'), jk = document.getElementById('joystick-knob');
+        let jId = null;
+        function updJ(e) {
+          const r = jb.getBoundingClientRect();
+          let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+          const maxR = r.width / 2 - 16, d = Math.hypot(dx, dy);
+          if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+          gJoy.x = dx / maxR; gJoy.y = dy / maxR;
+          jk.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+        }
+        jb.addEventListener('pointerdown', function(e) { e.stopPropagation(); jId = e.pointerId; jb.setPointerCapture(jId); updJ(e); });
+        jb.addEventListener('pointermove', function(e) { if (e.pointerId === jId) updJ(e); });
+        const rstJ = function(e) { if (e.pointerId === jId) { jId = null; gJoy.x = 0; gJoy.y = 0; jk.style.transform = 'translate(-50%,-50%)'; } };
+        jb.addEventListener('pointerup', rstJ); jb.addEventListener('pointercancel', rstJ);
+
+        window.addEventListener('keydown', function(e) { gKeys[e.code] = true; if (gActive && e.code === 'Space') triggerJump(); });
+        window.addEventListener('keyup', function(e) { gKeys[e.code] = false; });
+      }
+      gRen.setSize(window.innerWidth, window.innerHeight, false);
+      gCam = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+    }
+
+    function setupDaylightScene(skyColor) {
+      gScene = new THREE.Scene();
+      gScene.background = new THREE.Color(skyColor);
+      gScene.fog = new THREE.FogExp2(skyColor, 0.0085);
+      gScene.add(new THREE.HemisphereLight(0xffffff, 0x86efac, 0.95));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 0.8);
+      sun.position.set(25, 45, 25); gScene.add(sun);
+
+      // Soft decorative clouds
+      for (let i = 0; i < 8; i++) {
+        const cl = new THREE.Mesh(new THREE.BoxGeometry(8, 2.2, 5), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        cl.position.set((Math.random() - 0.5) * 90, 24 + Math.random() * 10, -i * 12);
+        gScene.add(cl);
+      }
+
+      gPlatforms = []; gCoins = []; gHazards = []; gGoal = null; gLavaPlane = null;
+      gScore = 0; gStartTime = performance.now(); gGravity = 22; gFriction = 1.0; gSpeedMult = 1.0;
+      gCamYaw = 0; gCamPitch = 0.36;
+    }
+
+    function addPlat(x, y, z, w, h, d, color, opts) {
+      opts = opts || {};
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshLambertMaterial({ color: color, transparent: !!opts.glass, opacity: opts.glass ? 0.55 : 1 })
+      );
+      m.position.set(x, y, z); gScene.add(m);
+      gPlatforms.push(Object.assign({ mesh: m, w: w, h: h, d: d, origX: x }, opts));
+    }
+
+    function addCoin(x, y, z, val) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 12), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+      m.rotation.z = Math.PI / 2; m.position.set(x, y, z); gScene.add(m);
+      gCoins.push({ mesh: m, val: val || 10, collected: false });
+    }
+
+    function addGoal(x, y, z) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.0, 0.6), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+      m.position.set(x, y + 1.5, z); gScene.add(m); gGoal = m;
+    }
+
+    function launchBuiltinGame(id, roomOverride) {
+      const meta = BUILTIN_GAMES.find(function(g) { return g.id === id; }) || BUILTIN_GAMES[0];
+      currentRoomCode = roomOverride || genRoomCode();
+      gCurrentTitle = meta.title;
+      disposePreviews(); initEngine();
+      document.getElementById('game-overlay').classList.remove('hidden');
+      document.getElementById('hud-game-title').textContent = meta.title;
+      document.getElementById('hud-room-code').textContent = currentRoomCode;
+
+      if (id === 'sunny-obby') {
+        setupDaylightScene(0x87ceeb); gSpawn.set(0, 1.5, 0); addPlat(0, 0, 0, 7, 1, 7, 0x4caf50);
+        for (let i = 1; i <= 12; i++) {
+          const x = i % 2 === 0 ? 2.4 : -2.4;
+          addPlat(x, i * 1.0, -i * 4.6, 4.2, 0.8, 4.2, i % 3 === 0 ? 0xfacc15 : i % 2 === 0 ? 0x4caf50 : 0xffffff, { checkpoint: i % 4 === 0 });
+          addCoin(x, i * 1.0 + 1.3, -i * 4.6, 10);
+        }
+        addPlat(0, 12.5, -58, 7, 1, 7, 0xe6c280); addGoal(0, 13, -58);
+      } else if (id === 'volcano-escape') {
+        setupDaylightScene(0xfdba74); gSpawn.set(0, 1.5, 0); addPlat(0, 0, 0, 7, 1, 7, 0x9ca3af);
+        for (let i = 1; i <= 14; i++) { const a = i * 0.72; addPlat(Math.cos(a) * 5.2, i * 1.4, Math.sin(a) * 5.2, 3.8, 0.8, 3.8, 0xa8a29e); }
+        addGoal(Math.cos(14 * 0.72) * 5.2, 14 * 1.4 + 0.4, Math.sin(14 * 0.72) * 5.2);
+        gLavaPlane = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ color: 0xea580c }));
+        gLavaPlane.rotation.x = -Math.PI / 2; gLavaPlane.position.y = -4; gScene.add(gLavaPlane);
+      } else if (id === 'glass-bridge') {
+        setupDaylightScene(0x93c5fd); gSpawn.set(0, 1.5, 4); addPlat(0, 0, 4, 7, 1, 6, 0x9ca3af);
+        for (let i = 0; i < 9; i++) {
+          const sL = Math.random() > 0.5;
+          addPlat(-2.3, 0, -i * 4.4 - 2, 3.6, 0.4, 3.6, 0xe0f2fe, { glass: true, breakable: !sL });
+          addPlat(2.3, 0, -i * 4.4 - 2, 3.6, 0.4, 3.6, 0xe0f2fe, { glass: true, breakable: sL });
+        }
+        addPlat(0, 0, -43, 8, 1, 6, 0x4caf50); addGoal(0, 0.5, -43);
+      } else if (id === 'sprint-track') {
+        setupDaylightScene(0x87ceeb); gSpawn.set(0, 1.5, 0);
+        for (let i = 0; i < 16; i++) addPlat(Math.sin(i * 0.35) * 4, 0, -i * 5, 6.5, 0.8, 5.2, i % 3 === 0 ? 0xf59e0b : 0xd9534f, { speed: i % 3 === 0 });
+        addGoal(0, 0.4, -80);
+      } else if (id === 'coin-courtyard') {
+        setupDaylightScene(0x87ceeb); gSpawn.set(0, 1.5, 0); addPlat(0, 0, 0, 32, 1, 32, 0xe6c280);
+        for (let i = 0; i < 20; i++) addCoin((Math.random() - 0.5) * 26, 1.3, (Math.random() - 0.5) * 26, 10);
+      } else if (id === 'moving-barriers') {
+        setupDaylightScene(0x87ceeb); gSpawn.set(0, 1.5, 4); addPlat(0, 0, -24, 10, 1, 64, 0x9ca3af);
+        for (let i = 0; i < 8; i++) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(5, 1.2, 0.8), new THREE.MeshLambertMaterial({ color: 0xd9534f }));
+          b.position.set(0, 1.1, -i * 6.5 - 4); gScene.add(b); gHazards.push({ mesh: b, type: 'bar', phase: i });
+        }
+        addGoal(0, 0.5, -54);
+      } else if (id === 'cloud-hop') {
+        setupDaylightScene(0x60a5fa); gGravity = 13; gSpawn.set(0, 1.5, 0); addPlat(0, 0, 0, 7, 1, 7, 0xffffff);
+        for (let i = 1; i <= 10; i++) { const x = i % 2 ? 3.5 : -3.5; addPlat(x, i * 2.0, -i * 6.5, 5.2, 1.0, 5.2, 0xffffff); addCoin(x, i * 2.0 + 2.0, -i * 6.5, 20); }
+        addGoal(0, 22, -68);
+      } else if (id === 'brick-tower') {
+        setupDaylightScene(0x87ceeb); gSpawn.set(0, 1.5, 6); addPlat(0, 0, 6, 7, 1, 7, 0xa0522d);
+        for (let i = 1; i <= 14; i++) { const a = i * 0.65; addPlat(Math.cos(a) * 6, i * 1.35, Math.sin(a) * 6, 4.0, 0.8, 4.0, 0xd9534f, { moving: i % 4 === 0 }); }
+        addGoal(0, 20, 0);
+      } else if (id === 'falling-blocks') {
+        setupDaylightScene(0x87ceeb); gSpawn.set(0, 1.5, 0);
+        for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) addPlat(x * 3.2, 0, z * 3.2, 2.9, 0.7, 2.9, 0xe6c280, { falling: true });
+      } else if (id === 'frost-canyon') {
+        setupDaylightScene(0xbfdbfe); gFriction = 0.14; gSpawn.set(0, 1.5, 0);
+        for (let i = 0; i < 14; i++) addPlat(Math.sin(i * 0.45) * 3.5, 0, -i * 5, 5.8, 0.8, 5.0, 0xe0f2fe);
+        addGoal(0, 0.4, -70);
+      } else if (id === 'hedge-maze') {
+        setupDaylightScene(0x87ceeb); gSpawn.set(-10, 1.5, 10); addPlat(0, 0, 0, 28, 1, 28, 0x86efac);
+        [[-6,6,10,1],[4,8,1,10],[-8,-2,12,1],[2,-4,1,12],[-2,2,1,10],[8,-6,8,1]].forEach(function(w) { addPlat(w[0], 2, w[1], w[2], 3.2, w[3], 0x16a34a, { wall: true }); });
+        addGoal(10, 0.5, -10);
+      } else {
+        setupDaylightScene(0xfef3c7); gSpawn.set(0, 1.5, 0); addPlat(0, 0, 0, 26, 1, 26, 0xe6c280);
+        for (let i = 0; i < 5; i++) {
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+          b.position.set(Math.cos(i) * 9, 1.3, Math.sin(i) * 9); gScene.add(b); gHazards.push({ mesh: b, type: 'ball', angle: i * 1.25, radius: 4 + i * 2 });
+        }
+      }
+
+      spawnPlayer(); startLoop();
+    }
+
+    function playCommunityGame(id) {
+      const g = DB.games.find(function(x) { return x.id === id; });
+      if (g) launchCustomGame(g);
+    }
+
+    function launchCustomGame(g) {
+      disposePreviews(); initEngine(); gCurrentTitle = g.title;
+      document.getElementById('game-overlay').classList.remove('hidden');
+      document.getElementById('hud-game-title').textContent = g.title;
+      document.getElementById('hud-room-code').textContent = genRoomCode();
+      setupDaylightScene(0x87ceeb); addPlat(0, -0.5, 0, 32, 1, 32, 0x4caf50); gSpawn.set(0, 1, 6);
+      (g.blocks || []).forEach(function(b) {
+        const p = ST_PARTS.find(function(x) { return x.id === b.type; }) || ST_PARTS[0];
+        if (b.type === 'spawn') gSpawn.set(b.x, b.y + 1, b.z);
+        else if (b.type === 'coin') addCoin(b.x, b.y + 0.8, b.z, 10);
+        else if (b.type === 'goal') addGoal(b.x, b.y, b.z);
+        else addPlat(b.x, b.y + 0.5, b.z, 1, 1, 1, p.col);
+      });
+      spawnPlayer(); startLoop();
+    }
+
+    function spawnPlayer() {
+      gPlayer = createAvatarMesh(userProfile.avatar, userProfile.username);
+      gPos.copy(gSpawn); gVel.set(0, 0, 0); gScene.add(gPlayer);
+    }
+
+    function startLoop() {
+      gActive = true; let last = performance.now();
+      function loop(now) {
+        if (!gActive) return;
+        gAnimId = requestAnimationFrame(loop);
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        stepPhysics(dt, now); stepWorld(dt, now);
+        gRen.render(gScene, gCam);
+      }
+      gAnimId = requestAnimationFrame(loop);
+    }
+
+    function stepPhysics(dt, now) {
+      let ix = gJoy.x, iy = gJoy.y;
+      if (gKeys['KeyW'] || gKeys['ArrowUp']) iy = -1;
+      if (gKeys['KeyS'] || gKeys['ArrowDown']) iy = 1;
+      if (gKeys['KeyA'] || gKeys['ArrowLeft']) ix = -1;
+      if (gKeys['KeyD'] || gKeys['ArrowRight']) ix = 1;
+
+      const speed = 10.5 * gSpeedMult, len = Math.hypot(ix, iy);
+      let tx = 0, tz = 0;
+      if (len > 0.08) {
+        const nx = ix / Math.max(1, len), ny = iy / Math.max(1, len);
+        const s = Math.sin(gCamYaw), c = Math.cos(gCamYaw);
+        tx = (nx * c + ny * s) * speed; tz = (-nx * s + ny * c) * speed;
+        const targetYaw = Math.atan2(tx, tz);
+        gYaw += Math.atan2(Math.sin(targetYaw - gYaw), Math.cos(targetYaw - gYaw)) * 0.2;
+
+        // Auto-follow camera smoothly rotates behind the player when steering left/right
+        if (Math.abs(ix) > 0.2) gCamYaw -= ix * 0.9 * dt;
+
+        const sw = Math.sin(now * 0.014) * 0.6;
+        gPlayer.userData.lLeg.rotation.x = sw; gPlayer.userData.rLeg.rotation.x = -sw;
+        gPlayer.userData.lArm.rotation.x = -sw; gPlayer.userData.rArm.rotation.x = sw;
+      } else { gPlayer.userData.lLeg.rotation.x = 0; gPlayer.userData.rLeg.rotation.x = 0; }
+
+      gVel.x += (tx - gVel.x) * Math.min(1, gFriction * 13 * dt);
+      gVel.z += (tz - gVel.z) * Math.min(1, gFriction * 13 * dt);
+      gVel.y -= gGravity * dt;
+      gPos.x += gVel.x * dt; gPos.z += gVel.z * dt; gPos.y += gVel.y * dt;
+
+      if (gOnGround) gCoyote = 0.16; else gCoyote = Math.max(0, gCoyote - dt);
+      gOnGround = false; gSpeedMult = 1.0;
+
+      for (let i = 0; i < gPlatforms.length; i++) {
+        const p = gPlatforms[i]; if (p.dropped) continue;
+        const dx = Math.abs(gPos.x - p.mesh.position.x), dz = Math.abs(gPos.z - p.mesh.position.z);
+        const top = p.mesh.position.y + p.h / 2;
+        if (dx < p.w / 2 + 0.35 && dz < p.d / 2 + 0.35) {
+          if (p.wall && gPos.y < top) { gPos.x -= gVel.x * dt * 1.2; gPos.z -= gVel.z * dt * 1.2; }
+          else if (gPos.y <= top + 0.35 && gPos.y >= top - 0.9 && gVel.y <= 0) {
+            gPos.y = top; gVel.y = 0; gOnGround = true;
+            if (p.speed) gSpeedMult = 1.75;
+            if (p.checkpoint) gSpawn.set(p.mesh.position.x, top + 1, p.mesh.position.z);
+            if (p.breakable) { p.dropped = true; p.mesh.visible = false; showToast('Glass broke!', 'error'); }
+            if (p.falling && !p.triggered) {
+              p.triggered = true; p.mesh.material.color.setHex(0xef4444);
+              setTimeout(function() { p.dropped = true; p.mesh.visible = false; }, 850);
+            }
+          }
+        }
+      }
+      if (gPos.y < -12) respawn('Fell off!');
+      gPlayer.position.copy(gPos); gPlayer.rotation.y = gYaw;
+
+      const dist = 8.6;
+      const cx = gPos.x + Math.sin(gCamYaw) * Math.cos(gCamPitch) * dist;
+      const cy = gPos.y + 2.5 + Math.sin(gCamPitch) * dist;
+      const cz = gPos.z + Math.cos(gCamYaw) * Math.cos(gCamPitch) * dist;
+      gCam.position.lerp(new THREE.Vector3(cx, cy, cz), 0.16);
+      gCam.lookAt(gPos.x, gPos.y + 1.6, gPos.z);
+    }
+
+    function stepWorld(dt, now) {
+      gPlatforms.forEach(function(p) { if (p.moving) p.mesh.position.x = p.origX + Math.sin(now * 0.002) * 3; });
+      if (gLavaPlane) {
+        gLavaPlane.position.y += dt * 0.75;
+        if (gPos.y < gLavaPlane.position.y + 0.4) { gLavaPlane.position.y = -4; respawn('Volcano lava got you!'); }
+      }
+      gCoins.forEach(function(c) {
+        if (c.collected) return;
+        c.mesh.rotation.y += dt * 2.5;
+        if (c.mesh.position.distanceTo(gPos) < 1.55) { c.collected = true; c.mesh.visible = false; gScore += c.val; showToast('+' + c.val + ' Coins!', 'success'); }
+      });
+      gHazards.forEach(function(h) {
+        if (h.type === 'bar') {
+          h.mesh.position.x = Math.sin(now * 0.0022 + h.phase) * 3.0;
+          if (Math.abs(gPos.z - h.mesh.position.z) < 0.7 && Math.abs(gPos.x - h.mesh.position.x) < 2.6 && gPos.y < 1.7) respawn('Hit a barrier!');
+        } else if (h.type === 'ball') {
+          h.angle += dt * 1.4; h.mesh.position.set(Math.cos(h.angle) * h.radius, 1.3, Math.sin(h.angle) * h.radius);
+          if (h.mesh.position.distanceTo(gPos) < 1.45) respawn('Hit by dodgeball!');
+        }
+      });
+      if (gGoal && gGoal.position.distanceTo(gPos) < 2.2) {
+        const s = ((now - gStartTime) / 1000).toFixed(1);
+        userProfile.dbux += 2000; DB.users[userProfile.usernameLower] = userProfile; saveDB(); updateDbuxUI();
+        showToast('Finished in ' + s + 's! +2,000 D-Bux!', 'success'); gPos.copy(gSpawn); gStartTime = now;
+      }
+      const el = ((now - gStartTime) / 1000).toFixed(1);
+      document.getElementById('hud-score-label').textContent = gCoins.length ? ('Coins: ' + gScore + ' • ' + el + 's') : (el + 's');
+    }
+
+    function respawn(msg) { gPos.copy(gSpawn); gVel.set(0, 0, 0); showToast(msg, 'error'); }
+    function triggerJump() { if (gOnGround || gCoyote > 0) { gVel.y = gGravity < 16 ? 11.2 : 12.2; gOnGround = false; gCoyote = 0; } }
+    function toggleMinimalHud() {
+      document.getElementById('hud-info-pill').classList.toggle('hidden');
+      document.getElementById('hud-room-pill').classList.toggle('hidden');
+    }
+    function copyGameInvite() { copyText('Join me in ' + gCurrentTitle + ' on Derooj Blox! Room Code: ' + currentRoomCode, 'Invite copied!'); }
+    function toggleRoomChat() { document.getElementById('room-chat-drawer').classList.toggle('hidden'); }
+    function sendRoomChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById('room-chat-input'), txt = inp.value.trim();
+      if (!txt || !userProfile) return; inp.value = '';
+      const b = document.getElementById('room-chat-messages');
+      b.innerHTML += '<div><strong class="text-[#2563EB]">@' + escapeHtml(userProfile.username) + ':</strong> ' + escapeHtml(txt) + '</div>';
+      b.scrollTop = b.scrollHeight;
+    }
+    function exit3DGame() {
+      gActive = false; if (gAnimId) { cancelAnimationFrame(gAnimId); gAnimId = null; }
+      document.getElementById('game-overlay').classList.add('hidden');
+    }
+
+    window.addEventListener('resize', function() {
+      if (gActive && gRen && gCam) {
+        gRen.setSize(window.innerWidth, window.innerHeight, false);
+        gCam.aspect = window.innerWidth / window.innerHeight; gCam.updateProjectionMatrix();
+      }
+    });
+
+    // AUTO-RESTORE SESSION ON LOAD
+    document.addEventListener('DOMContentLoaded', function() {
+      if (DB.sessionUser && DB.users[DB.sessionUser]) {
+        userProfile = DB.users[DB.sessionUser];
+        enterApp();
+      }
+    });
+  </script>
+</body>
+</html>
